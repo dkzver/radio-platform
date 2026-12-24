@@ -1,0 +1,59 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-radio}
+      POSTGRES_USER: ${POSTGRES_USER:-radio}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/init.sql:/docker-entrypoint-initdb.d/001-init.sql:ro
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-radio} -d ${POSTGRES_DB:-radio}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  icecast:
+    image: moul/icecast
+    restart: unless-stopped
+    environment:
+      ICECAST_SOURCE_PASSWORD: ${ICECAST_SOURCE_PASSWORD:-change-this-source-password}
+      ICECAST_ADMIN_PASSWORD: ${ICECAST_ADMIN_PASSWORD:-change-this-admin-password}
+      ICECAST_RELAY_PASSWORD: ${ICECAST_RELAY_PASSWORD:-change-this-relay-password}
+      ICECAST_HOSTNAME: localhost
+    ports:
+      - "8000:8000"
+
+  liquidsoap:
+    image: savonet/liquidsoap:v2.3.2
+    restart: unless-stopped
+    depends_on:
+      - icecast
+    volumes:
+      - ./infrastructure/liquidsoap/radio.liq:/etc/liquidsoap/radio.liq:ro
+      - ./storage/music:/music:ro
+    environment:
+      ICECAST_SOURCE_PASSWORD: ${ICECAST_SOURCE_PASSWORD:-change-this-source-password}
+    command: ["liquidsoap", "/etc/liquidsoap/radio.liq"]
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-radio}:${POSTGRES_PASSWORD:-change-me}@postgres:5432/${POSTGRES_DB:-radio}
+      PORT: 3000
+      PUBLIC_STREAM_URL: ${PUBLIC_STREAM_URL:-http://localhost:8000/radio.mp3}
+    ports:
+      - "3000:3000"
+
+volumes:
+  postgres_data:
