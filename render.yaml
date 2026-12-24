@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: radio-platform
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerContext: .
+    dockerfilePath: ./apps/api/Dockerfile
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: API_PORT
+        value: "10000"
+      - key: MUSIC_DIR
+        value: /tmp/radio-music
+      - key: ICECAST_SOURCE_PASSWORD
+        generateValue: true
+      - key: ICECAST_ADMIN_PASSWORD
+        generateValue: true
+      - key: ICECAST_RELAY_PASSWORD
+        generateValue: true
+      - key: ADMIN_PASSWORD
+        generateValue: true
