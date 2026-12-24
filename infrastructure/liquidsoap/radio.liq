@@ -1,6 +1,7 @@
 settings.log.stdout := true
 settings.log.level := 3
-music = playlist(mode="random", reload_mode="watch", "/var/data/music")
+music_dir = getenv("MUSIC_DIR")
+music = playlist(mode="random", reload_mode="watch", music_dir)
 music = mksafe(music)
 radio = fallback(track_sensitive=true, [music, blank()])
 radio = crossfade(duration=2.5, radio)

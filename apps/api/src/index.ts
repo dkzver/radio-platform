@@ -7,6 +7,8 @@ import { mkdir, unlink } from 'node:fs/promises';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { pipeline } from 'node:stream/promises';
+import { Readable } from 'node:stream';
+import fastifyStatic from '@fastify/static';
 
 const app = Fastify({ logger: true, bodyLimit: 2 * 1024 * 1024 });
 const pool = new pg.Pool({
@@ -17,6 +19,7 @@ const musicDir = process.env.MUSIC_DIR ?? '/var/data/music';
 const adminPassword = process.env.ADMIN_PASSWORD ?? '';
 
 await app.register(cors, { origin: true });
+await app.register(fastifyStatic, { root: path.join('/app', 'public'), prefix: '/' });
 await app.register(multipart, { limits: { fileSize: 200 * 1024 * 1024, files: 1 } });
 await mkdir(musicDir, { recursive: true });
 
@@ -96,6 +99,17 @@ function requireAdmin(request: any, reply: any, done: (error?: Error) => void) {
 }
 
 app.get('/health', async () => ({ ok: true, service: 'radio-platform' }));
+
+app.get('/radio.mp3', async (_request, reply) => {
+  try {
+    const upstream = await fetch('http://127.0.0.1:8000/radio.mp3');
+    if (!upstream.ok || !upstream.body) return reply.code(503).send({ error: 'Эфир пока не готов' });
+    reply.header('Content-Type', 'audio/mpeg').header('Cache-Control', 'no-store').header('Access-Control-Allow-Origin', '*');
+    return reply.send(Readable.fromWeb(upstream.body as any));
+  } catch {
+    return reply.code(503).send({ error: 'Поток временно недоступен' });
+  }
+});
 
 app.get('/api/radio/status', async () => {
   const result = await pool.query(`
@@ -257,4 +271,4 @@ app.get('/media/:id', async (request, reply) => {
 });
 
 const port = Number(process.env.API_PORT ?? 3000);
-await app.listen({ host: '127.0.0.1', port });
+await app.listen({ host: '0.0.0.0', port });
