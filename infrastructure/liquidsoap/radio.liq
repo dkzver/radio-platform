@@ -1,5 +1,3 @@
-settings.log.stdout := true
-settings.log.level := 3
 music_dir = getenv("MUSIC_DIR")
 music = playlist(mode="random", reload_mode="watch", music_dir)
 music = mksafe(music)
