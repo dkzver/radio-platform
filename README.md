@@ -1,34 +1,33 @@
-# Radio Platform
+# RADIO/FM
 
-Self-hosted single-station internet radio MVP. The first release broadcasts music only: no presenters, AI voice, ads, jingles, or spoken inserts.
+A single-station internet radio MVP focused on testing the listening experience and a simple music library.
 
-## Architecture
+## What works in this test build
 
-- React + TypeScript public site and admin panel
-- Node.js + Fastify API
-- PostgreSQL for catalog, playlists, queue and broadcast history
-- Liquidsoap for continuous playback, crossfade and silence fallback
-- Icecast for the shared live stream
-- FFmpeg media worker for inspection and transcoding
-- Docker Compose for local development
+- Public listening page with a shared live stream player.
+- Independent playback of individual tracks.
+- Admin panel protected by an admin password.
+- Upload MP3, WAV, FLAC, OGG, AAC and M4A files (up to 200 MB each).
+- Drag-and-drop upload, progress indicator, library search and track deletion.
+- Automatic random playlist playback through Liquidsoap and Icecast.
+- Crossfade between tracks.
+- Filename convention `Artist - Track title.mp3` is used to fill artist/title metadata; FFprobe reads duration.
 
-The live player connects to one Icecast mount, so every listener hears the same timeline. Individual track listening uses separate HTTP media URLs and never affects the live broadcast.
+## Deploy on Render
 
-## Local development
+The Render web service runs a single Docker container with the web UI/API, Icecast and Liquidsoap. It is intended as a low-cost functional test, not production broadcast hosting.
 
-Requirements: Docker Compose, Node.js 22+, pnpm 9+.
+- Docker build: `apps/api/Dockerfile`
+- Health endpoint: `/health`
+- Public live stream: `/radio.mp3`
+- Admin panel: button “Управление” on the public page.
 
-1. `cp .env.example .env`
-2. `docker compose up -d --build`
-3. `corepack enable && pnpm install && pnpm dev`
-4. Public site: http://localhost:5173; admin: http://localhost:5174; API: http://localhost:3000/health; Icecast: http://localhost:8000/radio.mp3.
+Set `ADMIN_PASSWORD` to a strong private value in Render Environment. The same service also needs `ICECAST_SOURCE_PASSWORD`, `ICECAST_ADMIN_PASSWORD` and `ICECAST_RELAY_PASSWORD`.
 
-## MVP scope
+## Important test limitations
 
-Music library, playlists, persistent queue, shuffle/rotation, repeat protection, 24/7 live stream, public player, track-level listening, admin controls, broadcast history and service monitoring.
+The free Render web service uses an ephemeral filesystem and may spin down after inactivity. Music uploads and the JSON catalog can be lost on a restart, redeploy or sleep cycle. The free service is suitable for validating the interface and short listening tests only. Persistent music storage and uninterrupted 24/7 broadcast require a paid always-on service with a persistent disk or external object storage.
 
-Not in MVP: AI announcer, live presenters, advertisements, jingles, news, shows, archive, mobile apps, recommendations or multi-station support. Future queue item types may include `voice`, `jingle`, `advertisement`, `news`, `program` and `live`, but only `track` is implemented initially.
+The test catalog is stored in a JSON file, not PostgreSQL, to avoid provisioning a separate paid database at this stage. This can be replaced with PostgreSQL when the project is funded.
 
-## Production note
-
-Run Liquidsoap and Icecast on an always-on VPS with predictable bandwidth. Host API and web apps separately. Use S3-compatible object storage/CDN for media. Only broadcast music for which you hold the necessary public performance and streaming rights.
+Only upload music you own or have permission to broadcast publicly.
