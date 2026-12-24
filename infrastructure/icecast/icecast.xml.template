@@ -6,4 +6,5 @@
   <fileserve>1</fileserve><paths><basedir>/usr/share/icecast2</basedir><logdir>/var/log/icecast2</logdir><webroot>/usr/share/icecast2/web</webroot><adminroot>/usr/share/icecast2/admin</adminroot><alias source="/" destination="/status.xsl"/></paths>
   <logging><accesslog>-</accesslog><errorlog>-</errorlog><loglevel>3</loglevel><playlistlog>-/</playlistlog></logging>
   <security><chroot>0</chroot></security>
+  <changeowner><user>nobody</user><group>nogroup</group></changeowner>
 </icecast>
